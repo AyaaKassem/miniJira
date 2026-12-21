@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../MiniJira.Tests/MiniJira.Tests.csproj" Id="c95d5482-499b-4bfe-a46e-d9d98a65ae93" />
+  <Project Path="MiniJira.csproj" />
+</Solution>
