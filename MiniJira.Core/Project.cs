@@ -5,7 +5,6 @@ namespace MiniJira.Core.Projects
 {
     public class Project
     {
-        // id, members, name, key
         public Guid ProjectId { get; private set; }
         public string Name { get; private set; }
         public string Key { get; private set; }
