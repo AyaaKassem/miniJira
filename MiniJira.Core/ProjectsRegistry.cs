@@ -8,7 +8,7 @@ namespace MiniJira.Core.Projects
     public class ProjectsRegistry
     {
         private List<Project> _projects = [];
-        private IReadOnlyList<Project> Projects => _projects;
+        public IReadOnlyList<Project> Projects => _projects;
         private UserRegistry userRegistry;
         public ProjectsRegistry(UserRegistry registry)
         {
