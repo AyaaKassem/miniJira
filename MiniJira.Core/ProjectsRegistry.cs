@@ -14,7 +14,7 @@ namespace MiniJira.Core.Projects
         {
             userRegistry = registry;
         }
-        public void RegisterProject(string name, string key, Guid userId)
+        public Project RegisterProject(string name, string key, Guid userId)
         {
             var useR = userRegistry.GetUserById(userId);
             if (useR == null) throw new InvalidOperationException("this user is not registered!");
@@ -22,8 +22,9 @@ namespace MiniJira.Core.Projects
             if (isProjectExisted) throw new InvalidOperationException("this Project Key already taken!");
             Project project = new Project(name, key, useR);
             _projects.Add(project);
-        }
 
+            return project;
+        }
 
         private bool IsProjectExist(string key)
         {
@@ -35,31 +36,56 @@ namespace MiniJira.Core.Projects
         {
             foreach (Project p in Projects)
             {
-                var members = DisplayProjectMembers(p.ProjectId);
-                if (string.IsNullOrEmpty(members)) return;
-                else
-                {
-                    Console.WriteLine($"ProjectName: {p.Name}, projectKey: {p.Key}, ProjectId: {p.ProjectId}, Members: {members}");
-                }
+                string members = DisplayProjectMembers(p.ProjectId);
+                Console.WriteLine($"ProjectName: {p.Name}, projectKey: {p.Key}, ProjectId: {p.ProjectId}, Members: {members}");
             }
         }
 
-        private string? DisplayProjectMembers(Guid Id)
+        private string DisplayProjectMembers(Guid Id)
         {
-            Project? project = Projects.SingleOrDefault(p => p.ProjectId == Id);
-            if (project == null)
-
-                return null;
-            else
+            Project project = Projects.SingleOrDefault(p => p.ProjectId == Id)!;
+            StringBuilder sb = new StringBuilder("");
+            foreach (ProjectMember pm in project.Members)
             {
-                StringBuilder sb = new StringBuilder("");
-                foreach (ProjectMember pm in project.Members)
-                {
-                    sb.Append($"(Name: {pm.User.Name}, Role: {pm.Role})");
-                }
-
-                return sb.ToString();
+                sb.Append($"(Name: {pm.User.Name}, Role: {pm.Role})");
             }
+
+            return sb.ToString();
+
+        }
+        public void AddProjectMember(Guid projectId, Guid adminId, Guid userId, UserRole role = UserRole.Member)
+        {
+            var useR = GetUserById(userId, "User");
+            var admin = GetUserById(adminId, "Admin");
+            Project project = GetProjectById(projectId);
+            project.AddMember(adminId, useR, role);
+        }
+
+        public void RemoveProjectMember(Guid projectId, Guid adminId, Guid userId)
+        {
+            var useR = GetUserById(userId, "User");
+            var admin = GetUserById(adminId, "Admin");
+            Project project = GetProjectById(projectId);
+            project.RemoveMember(adminId, userId);
+        }
+
+        public void ChangeUserRole(Guid projectId, Guid adminId, Guid userId, UserRole role)
+        {
+            var useR = GetUserById(userId, "User");
+            var admin = GetUserById(adminId, "Admin");
+            Project project = GetProjectById(projectId);
+            project.ChangeUserRole(adminId, userId, role);
+        }
+
+        private Project GetProjectById(Guid Id)
+        {
+            return Projects.FirstOrDefault(p => p.ProjectId == Id) ?? 
+                throw new InvalidOperationException("This Project is not Exist");
+        }
+
+        private User GetUserById(Guid Id, string role)
+        {
+            return userRegistry.GetUserById(Id) ?? throw new InvalidOperationException($"this {role} is not Registered!");
         }
     }
 }

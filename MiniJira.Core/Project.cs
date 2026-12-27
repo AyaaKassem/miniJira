@@ -9,7 +9,7 @@ namespace MiniJira.Core.Projects
         public string Name { get; private set; }
         public string Key { get; private set; }
         private List<ProjectMember> _members = [];
-        public IReadOnlyList<ProjectMember> Members => _members;
+        public IReadOnlyList<ProjectMember> Members => _members.AsReadOnly();
         private const int MinAllowedCharacters = 2;
         private const int MaxNameAllowedCharacters = 100;
         private const int MaxkeyAllowedCharacters = 5;
@@ -43,5 +43,78 @@ namespace MiniJira.Core.Projects
         {
             return Regex.IsMatch(key, @"^[a-zA-Z]+$");
         }
+
+        public bool IsUserBelongToProject(Guid UserId)
+        {
+            return Members.Any(members => members.User.Id == UserId);
+        }
+
+        private bool IsProjectAdmin(Guid Id)
+        {
+            return Members.Any(m => m.User.Id == Id && m.Role == UserRole.Admin);
+        }
+
+        public void AddMember(Guid adminId, User user, UserRole role)
+        {
+            bool isUserBelongToproject = IsUserBelongToProject(user.Id);
+            string msg = "Only Admin Can Add Project Members!";
+
+            EnsureIsAdmin(adminId, msg);
+            if (isUserBelongToproject)
+                throw new InvalidOperationException("This User Already a project Member");
+
+            ProjectMember proejctMem = new ProjectMember(user, role);
+            _members.Add(proejctMem);
+        }
+
+        public void RemoveMember(Guid adminId, Guid userID)
+        {
+            string msg = "Only Admin Can Remove Project Members!";
+            EnsureIsAdmin(adminId, msg);
+            GetMemberOrThrow(userID);
+
+            ProjectMember user = GetMemberById(userID);
+            bool isAdmin = user.Role == UserRole.Admin;
+            if (isAdmin && IsLastAdmin(adminId)) throw new InvalidOperationException("Last Admin Can`t be Deleted");
+            _members.Remove(user);
+        }
+
+        private ProjectMember GetMemberById(Guid Id)
+        {
+            return _members.FirstOrDefault(m => m.User.Id == Id)!;
+        }
+
+        private bool IsLastAdmin(Guid adminId)
+        {
+            List<ProjectMember> allMembers = GetAdminList();
+            return allMembers.Count == 1 && allMembers[0].User.Id == adminId;
+        }
+
+        private List<ProjectMember> GetAdminList()
+        {
+            return _members.Where(m => m.Role == UserRole.Admin).ToList();
+        }
+
+        public void ChangeUserRole(Guid adminId, Guid userID, UserRole role)
+        {
+            string msg = "Only Admin Can Remove Project Members!";
+            EnsureIsAdmin(adminId, msg);
+            GetMemberOrThrow(userID);
+
+            if (IsLastAdmin(userID) && role == UserRole.Member) throw new InvalidOperationException("Last Admin Role Can`t be Changed to Member");
+            ProjectMember user = GetMemberById(userID);
+            int index = _members.IndexOf(user);
+            _members[index] = new ProjectMember(user.User, role);
+        }
+
+        private void EnsureIsAdmin(Guid callerId, string errorMsg)
+        {
+            if (!IsProjectAdmin(callerId))
+                throw new InvalidOperationException(errorMsg);
+        }
+
+        private ProjectMember GetMemberOrThrow(Guid userId) =>
+            _members.FirstOrDefault(m => m.User.Id == userId)
+                ?? throw new InvalidOperationException("This user is not a project member.");
     }
 }
