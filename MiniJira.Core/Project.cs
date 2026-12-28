@@ -1,4 +1,5 @@
-﻿using MiniJira.Core.Users;
+﻿using MiniJira.Core.Tasks;
+using MiniJira.Core.Users;
 using System.Text.RegularExpressions;
 
 namespace MiniJira.Core.Projects
@@ -13,6 +14,11 @@ namespace MiniJira.Core.Projects
         private const int MinAllowedCharacters = 2;
         private const int MaxNameAllowedCharacters = 100;
         private const int MaxkeyAllowedCharacters = 5;
+
+        private List<ProjectTask> _tasks = [];
+        public IReadOnlyList<ProjectTask> Tasks => _tasks.AsReadOnly();
+        private int taskCount = 1;
+
         public Project(string name, string key, User user)
         {
             ArgumentNullException.ThrowIfNull(user);
@@ -75,7 +81,7 @@ namespace MiniJira.Core.Projects
 
             ProjectMember user = GetMemberById(userID);
             bool isAdmin = user.Role == UserRole.Admin;
-            if (isAdmin && IsLastAdmin(adminId)) throw new InvalidOperationException("Last Admin Can`t be Deleted");
+            if (isAdmin && IsLastAdmin(userID)) throw new InvalidOperationException("Last Admin Can`t be Deleted");
             _members.Remove(user);
         }
 
@@ -97,7 +103,7 @@ namespace MiniJira.Core.Projects
 
         public void ChangeUserRole(Guid adminId, Guid userID, UserRole role)
         {
-            string msg = "Only Admin Can Remove Project Members!";
+            string msg = "Only Admin Can Change Project Members Role!";
             EnsureIsAdmin(adminId, msg);
             GetMemberOrThrow(userID);
 
@@ -116,5 +122,25 @@ namespace MiniJira.Core.Projects
         private ProjectMember GetMemberOrThrow(Guid userId) =>
             _members.FirstOrDefault(m => m.User.Id == userId)
                 ?? throw new InvalidOperationException("This user is not a project member.");
+
+        public void AddTask(string title, User user, TaskPriority priority, DateOnly? dueDate = null )
+        {
+            string key = GetTaskKey();
+            GetMemberOrThrow(user.Id);
+
+            ProjectTask task = new ProjectTask(key, title, user, priority, dueDate);
+             _tasks.Add(task);
+             IncrementKey();
+        }
+
+        private string GetTaskKey()
+        {
+            return $"{Key}-{taskCount}";
+        }
+
+        private void IncrementKey()
+        {
+            taskCount += 1;
+        }
     }
 }

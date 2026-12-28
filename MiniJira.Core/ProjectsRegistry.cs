@@ -1,4 +1,5 @@
-﻿using MiniJira.Core.Users;
+﻿using MiniJira.Core.Tasks;
+using MiniJira.Core.Users;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -37,7 +38,9 @@ namespace MiniJira.Core.Projects
             foreach (Project p in Projects)
             {
                 string members = DisplayProjectMembers(p.ProjectId);
-                Console.WriteLine($"ProjectName: {p.Name}, projectKey: {p.Key}, ProjectId: {p.ProjectId}, Members: {members}");
+                string tasks = DisplayProjectTasks(p.ProjectId);
+                Console.WriteLine($"ProjectName: {p.Name}, projectKey: {p.Key}, ProjectId: {p.ProjectId}, Members: {members}, Tasks: {tasks}");
+                //Console.WriteLine($"Tasks: {tasks}");
             }
         }
 
@@ -48,6 +51,18 @@ namespace MiniJira.Core.Projects
             foreach (ProjectMember pm in project.Members)
             {
                 sb.Append($"(Name: {pm.User.Name}, Role: {pm.Role})");
+            }
+
+            return sb.ToString();
+
+        }
+        private string DisplayProjectTasks(Guid Id)
+        {
+            Project project = Projects.SingleOrDefault(p => p.ProjectId == Id)!;
+            StringBuilder sb = new StringBuilder("");
+            foreach (ProjectTask task in project.Tasks)
+            {
+                sb.Append($"(Title: {task.Title}, Key: {task.TaskKey}, Priority: {task.Priorty}, CreatedAt: {task.CreatedAt}, CreatedBy: {task.CreatedBy.Name}, Due: {task.DueDate})");
             }
 
             return sb.ToString();
@@ -79,13 +94,21 @@ namespace MiniJira.Core.Projects
 
         private Project GetProjectById(Guid Id)
         {
-            return Projects.FirstOrDefault(p => p.ProjectId == Id) ?? 
+            return Projects.FirstOrDefault(p => p.ProjectId == Id) ??
                 throw new InvalidOperationException("This Project is not Exist");
         }
 
         private User GetUserById(Guid Id, string role)
         {
             return userRegistry.GetUserById(Id) ?? throw new InvalidOperationException($"this {role} is not Registered!");
+        }
+
+        public void AddProjectTask(Guid projectId, Guid userId, string title, TaskPriority priority = TaskPriority.Medium, DateOnly? dueDate = null)
+        {
+            User user = GetUserById(userId, "User");
+            Project project = GetProjectById(projectId);
+
+            project.AddTask(title, user, priority, dueDate);
         }
     }
 }
