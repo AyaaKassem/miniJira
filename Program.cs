@@ -1,36 +1,41 @@
 ﻿
 using MiniJira.Core.Projects;
 using MiniJira.Core.Users;
+using MiniJira.Core.Tasks;
 
 var users = new UserRegistry();
 var sara = users.Register("Sara Ali", "sara@team.io");
 var omar = users.Register("Omar Adel", "omar@team.io");
 var ali = users.Register("Ali mohammed", "ali@team.io");
 var heba = users.Register("Heba mostafa", "heba@team.io");
+IReadOnlyList<User> registeredUsers = users.Users;
 
 var projects = new ProjectsRegistry(users);
 var mob = projects.RegisterProject("Mobile App", "mob", sara.Id);
 
+foreach(User u in registeredUsers)
+{
+    try
+    {
+        projects.AddProjectMember(mob.ProjectId, sara.Id, u.Id);
+    }
+    catch(Exception ex)
+    {
+        Console.WriteLine($"Failed to Add User: {ex}");
+    }
+}
+
+
 try
 {
-    projects.AddProjectMember(mob.ProjectId, sara.Id, omar.Id);
-    projects.AddProjectMember(mob.ProjectId, sara.Id, ali.Id);
-    projects.AddProjectMember(mob.ProjectId, heba.Id, heba.Id);
+    projects.AddProjectTask(mob.ProjectId, ali.Id, "    Landing page    ");
+    projects.AddProjectTask(mob.ProjectId, heba.Id, "Dashboard", TaskPriority.High);
+    projects.AddProjectTask(mob.ProjectId, ali.Id, "Setting Page", TaskPriority.Low, 
+        DateOnly.FromDateTime(new DateTime(2027, 4, 15)));
 
-    projects.DisplayProjects();
     Console.WriteLine("---------------------------------------");
+    projects.DisplayProjects();
 
-    //projects.ChangeUserRole(mob.ProjectId, sara.Id, ali.Id, UserRole.Admin);
-    //projects.DisplayProjects();
-    //Console.WriteLine("---------------------------------------");
-
-    //projects.RemoveProjectMember(mob.ProjectId, sara.Id, sara.Id);
-    //projects.DisplayProjects();
-    //Console.WriteLine("---------------------------------------");
-
-    //projects.RemoveProjectMember(mob.ProjectId, ali.Id, ali.Id);
-    //projects.DisplayProjects();
-    //Console.WriteLine("---------------------------------------");
 }
 catch (Exception e)
 {
