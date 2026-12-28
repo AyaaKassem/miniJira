@@ -2,21 +2,39 @@
 using MiniJira.Core.Projects;
 using MiniJira.Core.Users;
 
-var registry = new UserRegistry();
-registry.Register("Aya kassem", "aya@gmail.com");
-registry.Register("omar Hassan", "omar@team.io");
+var users = new UserRegistry();
+var sara = users.Register("Sara Ali", "sara@team.io");
+var omar = users.Register("Omar Adel", "omar@team.io");
+var ali = users.Register("Ali mohammed", "ali@team.io");
+var heba = users.Register("Heba mostafa", "heba@team.io");
 
-var allUsers = registry.Users;
+var projects = new ProjectsRegistry(users);
+var mob = projects.RegisterProject("Mobile App", "mob", sara.Id);
 
-User firstUser = allUsers[0];
-User secondUser = allUsers[1];
+try
+{
+    projects.AddProjectMember(mob.ProjectId, sara.Id, omar.Id);
+    projects.AddProjectMember(mob.ProjectId, sara.Id, ali.Id);
+    projects.AddProjectMember(mob.ProjectId, heba.Id, heba.Id);
 
-ProjectsRegistry projectRegistry = new ProjectsRegistry(registry);
-projectRegistry.RegisterProject("Communicate", "", firstUser.Id);
-projectRegistry.RegisterProject("Feezeta", "   fez", secondUser.Id);
-//projectRegistry.RegisterProject("ldjf,kd,k", "  fez  ", secondUser.Id);
+    projects.DisplayProjects();
+    Console.WriteLine("---------------------------------------");
 
-projectRegistry.DisplayProjects();
+    //projects.ChangeUserRole(mob.ProjectId, sara.Id, ali.Id, UserRole.Admin);
+    //projects.DisplayProjects();
+    //Console.WriteLine("---------------------------------------");
 
+    //projects.RemoveProjectMember(mob.ProjectId, sara.Id, sara.Id);
+    //projects.DisplayProjects();
+    //Console.WriteLine("---------------------------------------");
 
+    //projects.RemoveProjectMember(mob.ProjectId, ali.Id, ali.Id);
+    //projects.DisplayProjects();
+    //Console.WriteLine("---------------------------------------");
+}
+catch (Exception e)
+{
+    Console.WriteLine(e.Message);
+}
 
+Console.ReadKey();

@@ -5,11 +5,12 @@ namespace MiniJira.Core.Users
     {
         private readonly List<User> _users = [];
         public IReadOnlyList<User> Users => _users;
-        public void Register(string name, string email)
+        public User Register(string name, string email)
         {
             User user = new User(name, email);
             if (IsEmailExists(user.Email)) throw new InvalidOperationException("Email is Taken");
             else _users.Add(user);
+            return user;
         }
 
         private bool IsEmailExists(string email)
@@ -21,5 +22,6 @@ namespace MiniJira.Core.Users
         {
             return _users.SingleOrDefault(u => u.Id == id);
         }
+
     }
 }
