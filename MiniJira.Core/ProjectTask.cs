@@ -7,15 +7,17 @@ namespace MiniJira.Core.Tasks
         public string TaskKey { get; private set; }
         public string Title { get; private set; }
         public TaskPriority Priorty { get; private set; }
+        public ProjectTaskStatus Status { get; private set; }
         public DateOnly? DueDate { get; private set; }
         public DateTime CreatedAt { get; private set; }
         public User CreatedBy { get; private set; }
-
+        public User? Assignee { get; private set; }
+        public bool IsAssigned => Assignee != null;
         const int MinAllowedTitleLength = 3;
         const int MaxAllowedTitleLength = 200;
         public ProjectTask(
-            string key, string title, 
-            User user, TaskPriority priorty , DateOnly? dueDate = null)
+            string key, string title,
+            User creator, TaskPriority priorty, DateOnly? dueDate = null)
         {
             ArgumentException.ThrowIfNullOrEmpty(key);
             string normalizedKey = key.Trim();
@@ -39,8 +41,19 @@ namespace MiniJira.Core.Tasks
             Priorty = priorty;
             DueDate = dueDate;
             CreatedAt = DateTime.UtcNow;
-            CreatedBy = user;
+            CreatedBy = creator;
+            Status = ProjectTaskStatus.ToDo;
         }
 
+
+        internal void SetAssignee(User assignee)
+        {
+            Assignee = assignee;
+        }
+
+        internal void UnAssign()
+        {
+            Assignee = null;
+        }
     }
 }
