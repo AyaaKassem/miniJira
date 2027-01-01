@@ -33,9 +33,19 @@ try
     projects.AddProjectTask(mob.ProjectId, ali.Id, "Setting Page", TaskPriority.Low, 
         DateOnly.FromDateTime(new DateTime(2027, 4, 15)));
 
+    IReadOnlyList<Project> allProjects = projects.Projects;
+    Project p = allProjects[0];
+    IReadOnlyList<ProjectTask> tasks = p.Tasks;
+
+
+    projects.AddTaskAssignee(heba.Id, p.ProjectId, tasks[0].Id, heba.Id);
     Console.WriteLine("---------------------------------------");
     projects.DisplayProjects();
 
+    projects.RemoveAssignee(sara.Id,p.ProjectId, tasks[0].Id);
+
+    Console.WriteLine("---------------------------------------");
+    projects.DisplayProjects();
 }
 catch (Exception e)
 {

@@ -1,5 +1,6 @@
 ﻿using MiniJira.Core.Tasks;
 using MiniJira.Core.Users;
+using System.Data;
 using System.Text.RegularExpressions;
 
 namespace MiniJira.Core.Projects
@@ -77,17 +78,25 @@ namespace MiniJira.Core.Projects
         {
             string msg = "Only Admin Can Remove Project Members!";
             EnsureIsAdmin(adminId, msg);
-            GetMemberOrThrow(userID);
+            ProjectMember user = GetMemberOrThrow(userID);
 
-            ProjectMember user = GetMemberById(userID);
             bool isAdmin = user.Role == UserRole.Admin;
             if (isAdmin && IsLastAdmin(userID)) throw new InvalidOperationException("Last Admin Can`t be Deleted");
+            UnAssignOpenTasksForDeletedMember(userID);
             _members.Remove(user);
         }
 
-        private ProjectMember GetMemberById(Guid Id)
+        private void UnAssignOpenTasksForDeletedMember(Guid memberId)
         {
-            return _members.FirstOrDefault(m => m.User.Id == Id)!;
+            List<ProjectTask> memberTasks =
+                _tasks.Where(task => task.Assignee != null &&
+                                    task.Assignee.Id == memberId &&
+                                    task.Status != ProjectTaskStatus.Done).ToList();
+            int tasksCount = memberTasks.Count;
+            foreach (ProjectTask task in memberTasks)
+            {
+                task.UnAssign();
+            }
         }
 
         private bool IsLastAdmin(Guid adminId)
@@ -105,10 +114,9 @@ namespace MiniJira.Core.Projects
         {
             string msg = "Only Admin Can Change Project Members Role!";
             EnsureIsAdmin(adminId, msg);
-            GetMemberOrThrow(userID);
+            ProjectMember user = GetMemberOrThrow(userID);
 
             if (IsLastAdmin(userID) && role == UserRole.Member) throw new InvalidOperationException("Last Admin Role Can`t be Changed to Member");
-            ProjectMember user = GetMemberById(userID);
             int index = _members.IndexOf(user);
             _members[index] = new ProjectMember(user.User, role);
         }
@@ -123,14 +131,14 @@ namespace MiniJira.Core.Projects
             _members.FirstOrDefault(m => m.User.Id == userId)
                 ?? throw new InvalidOperationException("This user is not a project member.");
 
-        public void AddTask(string title, User user, TaskPriority priority, DateOnly? dueDate = null )
+        public void AddTask(string title, User user, TaskPriority priority, DateOnly? dueDate = null)
         {
             string key = GetTaskKey();
             GetMemberOrThrow(user.Id);
 
             ProjectTask task = new ProjectTask(key, title, user, priority, dueDate);
-             _tasks.Add(task);
-             IncrementKey();
+            _tasks.Add(task);
+            IncrementKey();
         }
 
         private string GetTaskKey()
@@ -141,6 +149,43 @@ namespace MiniJira.Core.Projects
         private void IncrementKey()
         {
             taskCount += 1;
+        }
+
+        public void AssignTask(Guid callerId, Guid taskId, Guid assigneeId)
+        {
+            // MAKE SURE TASK ID BELONG TO THIS PROJECT
+            ProjectTask task = _tasks.FirstOrDefault(task => task.Id == taskId) ??
+                throw new ArgumentException("This task doesn`t Exist!");
+
+            ProjectMember caller = GetMemberOrThrow(callerId);
+            ProjectMember assignee = GetMemberOrThrow(assigneeId);
+
+            // CHECK IF TASK IS ASSIGNED OR NOT
+            bool isTaskAssigned = task.IsAssigned;
+            UserRole callerRole = caller.Role;
+
+            // 1- CALLER ISN`T ADMIN
+            if (callerRole != UserRole.Admin)
+            {
+                if (isTaskAssigned) throw new InvalidOperationException("Members can`t Re-assign tasks");
+                else
+                {
+                    if (callerId != assigneeId)
+                        throw new InvalidOperationException("Members can`t assign tasks to other members");
+                }
+            }
+
+            task.SetAssignee(assignee.User);
+        }
+
+        public void RemoveTaskAssignee(Guid callerId, Guid taskId)
+        {
+            // MAKE SURE TASK ID BELONG TO THIS PROJECT
+            ProjectTask task = _tasks.FirstOrDefault(task => task.Id == taskId) ??
+                throw new ArgumentException("This task doesn`t Exist!");
+            string msg = "Only Admin can Remove Task Assignee";
+            EnsureIsAdmin(callerId, msg);
+            task.UnAssign();
         }
     }
 }

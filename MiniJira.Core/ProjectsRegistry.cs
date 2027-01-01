@@ -1,8 +1,6 @@
 ﻿using MiniJira.Core.Tasks;
 using MiniJira.Core.Users;
-using System;
-using System.Collections.Generic;
-using System.Text;
+
 
 namespace MiniJira.Core.Projects
 {
@@ -37,36 +35,39 @@ namespace MiniJira.Core.Projects
         {
             foreach (Project p in Projects)
             {
-                string members = DisplayProjectMembers(p.ProjectId);
-                string tasks = DisplayProjectTasks(p.ProjectId);
-                Console.WriteLine($"ProjectName: {p.Name}, projectKey: {p.Key}, ProjectId: {p.ProjectId}, Members: {members}, Tasks: {tasks}");
-                //Console.WriteLine($"Tasks: {tasks}");
+                Console.WriteLine();
+                Console.WriteLine($"=== {p.Key} | {p.Name} | {p.ProjectId} ===");
+                DisplayProjectMembers(p);
+                DisplayProjectTasks(p);
             }
         }
 
-        private string DisplayProjectMembers(Guid Id)
+        private void DisplayProjectMembers(Project project)
         {
-            Project project = Projects.SingleOrDefault(p => p.ProjectId == Id)!;
-            StringBuilder sb = new StringBuilder("");
+            Console.WriteLine();
+            Console.WriteLine($"{"Member",-20} {"Role",-10}");
+            Console.WriteLine(new string('-', 31));
+
             foreach (ProjectMember pm in project.Members)
             {
-                sb.Append($"(Name: {pm.User.Name}, Role: {pm.Role})");
+                Console.WriteLine($"{pm.User.Name,-20} {pm.Role,-10}");
             }
-
-            return sb.ToString();
-
         }
-        private string DisplayProjectTasks(Guid Id)
+
+        private void DisplayProjectTasks(Project project)
         {
-            Project project = Projects.SingleOrDefault(p => p.ProjectId == Id)!;
-            StringBuilder sb = new StringBuilder("");
+            Console.WriteLine();
+            Console.WriteLine($"{"Key",-7} {"Title",-18} {"Status",-11} {"Assignee",-13} {"Priority",-8} {"Due",-10} {"Created",-11} {"By",-13}");
+            Console.WriteLine(new string('-', 98));
+
             foreach (ProjectTask task in project.Tasks)
             {
-                sb.Append($"(Title: {task.Title}, Key: {task.TaskKey}, Priority: {task.Priorty}, CreatedAt: {task.CreatedAt}, CreatedBy: {task.CreatedBy.Name}, Due: {task.DueDate})");
+                Console.WriteLine(
+                    $"{task.TaskKey,-7} {task.Title,-18} {task.Status,-11} " +
+                    $"{task.Assignee?.Name ?? "-",-13} {task.Priorty,-8} " +
+                    $"{task.DueDate?.ToString("yyyy-MM-dd") ?? "-",-10} " +
+                    $"{task.CreatedAt,-11:MM-dd HH:mm} {task.CreatedBy.Name,-13}");
             }
-
-            return sb.ToString();
-
         }
         public void AddProjectMember(Guid projectId, Guid adminId, Guid userId, UserRole role = UserRole.Member)
         {
@@ -109,6 +110,23 @@ namespace MiniJira.Core.Projects
             Project project = GetProjectById(projectId);
 
             project.AddTask(title, user, priority, dueDate);
+        }
+
+        public void AddTaskAssignee(Guid caller, Guid projectID, Guid taskId, Guid assigneeId)
+        {
+            User validCaller = GetUserById(caller, "User");
+            User validAssignee = GetUserById(assigneeId, "User");
+            Project project = GetProjectById(projectID);
+
+            project.AssignTask(validCaller.Id, taskId, validAssignee.Id);
+        }
+
+        public void RemoveAssignee(Guid caller, Guid projectID, Guid taskId)
+        {
+            User validCaller = GetUserById(caller, "User");
+            Project project = GetProjectById(projectID);
+
+            project.RemoveTaskAssignee(validCaller.Id, taskId);
         }
     }
 }
